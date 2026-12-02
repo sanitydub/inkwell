@@ -5,11 +5,25 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<link rel="icon" href="%sveltekit.assets%/favicon.svg" type="image/svg+xml" />
 		<meta name="color-scheme" content="light dark" />
+		<!-- Installing to a phone's home screen: name, icons, and the colour of the bar at the top. -->
+		<link rel="manifest" href="%sveltekit.assets%/manifest.webmanifest" />
+		<link rel="apple-touch-icon" href="%sveltekit.assets%/icons/apple-touch-icon.png" />
+		<meta name="apple-mobile-web-app-title" content="Inkwell" />
+		<meta name="mobile-web-app-capable" content="yes" />
+		<meta name="theme-color" content="#f3f5f2" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#161718" media="(prefers-color-scheme: dark)" />
 		<script>
 			// Apply a saved theme before first paint to avoid a flash.
 			try {
 				var t = localStorage.getItem('inkwell-theme');
-				if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+				if (t === 'light' || t === 'dark') {
+					document.documentElement.dataset.theme = t;
+					// The top bar follows the chosen theme, not the phone's.
+					var colour = t === 'dark' ? '#161718' : '#f3f5f2';
+					document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
+						m.setAttribute('content', colour);
+					});
+				}
 			} catch (e) {}
 		</script>
 		%sveltekit.head%

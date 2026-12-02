@@ -25,7 +25,7 @@ A simple note-taking app you host yourself. Write in a live view that formats as
 - Multiple accounts per server, each with private notes; admins add, reset and remove accounts from Settings
 - Change your password and sign out other devices from Settings
 - Personal API tokens for scripts and apps, read & write or read only, created and revoked in Settings
-- Light and dark themes, phone and desktop layouts
+- Light and dark themes, phone and desktop layouts, and installable to a phone's home screen like an app
 - No external requests: fonts and scripts are served by the app itself
 
 ## Run it with Docker
@@ -82,6 +82,19 @@ Set `ADDRESS_HEADER=x-forwarded-for` (and `XFF_DEPTH=1` for a single proxy) so t
 ### Rate limits
 
 To slow down password guessing, sign-in is blocked for 15 minutes after 10 failed attempts for one username or 20 from one IP address, and an IP address can create at most 5 accounts an hour. Wrong API tokens count as failed sign-ins for the IP address they come from. Counters are kept in memory and reset when the server restarts.
+
+## Install on your phone
+
+Inkwell can sit on your phone's home screen with its own icon and open full-screen, without the browser's address bar, like any other app. No app store is involved.
+
+- **iPhone or iPad:** open Inkwell in Safari, tap the **Share** button, then **Add to Home Screen**.
+- **Android:** open Inkwell in Chrome, tap the **⋮** menu, then **Install app** (or **Add to Home screen**).
+
+The same works on a computer: Chrome and Edge show an install button in the address bar.
+
+Once installed, the app's own files (code, styles, fonts and icons) are kept on the device, so it opens quickly. Your notes are never stored there: they always come from your server, and without a connection the app shows a short "You're offline" page instead.
+
+Full installation needs the app to be served over **HTTPS** (or opened at `localhost`). That's a browser rule, not an Inkwell one. Over plain `http://` on your home network, Android and iPhone can still add a home-screen shortcut, but it opens like a bookmark. See [Run it with Docker](#run-it-with-docker) for putting Inkwell behind HTTPS.
 
 ## Formatting
 
@@ -176,6 +189,7 @@ npm run dev          # http://localhost:5173
 npm run check        # type-check
 npm test             # build, then run the automated tests
 npm run screenshots  # regenerate docs/screenshots
+npm run icons        # regenerate the app icons in static/icons from static/favicon.svg
 ```
 
 `npm test` builds the app, starts it with a throwaway database, and checks the main features through the API: accounts and sign-in limits, admin tools, saving, search, tags, notebooks, trash, links, version history, API tokens, attachments, and export/import. Small tests for the text helpers (tags, links, fuzzy matching, diffs) run alongside. Tests live in `tests/`; add one when you add or fix a feature.

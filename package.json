@@ -10,9 +10,10 @@
     "build": "vite build",
     "preview": "vite preview",
     "start": "node build",
-    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && tsc -p src/service-worker --noEmit",
     "screenshots": "vite build && node scripts/screenshots.mjs",
-    "test": "vite build && vitest run"
+    "test": "vite build && vitest run",
+    "icons": "node scripts/icons.mjs"
   },
   "engines": {
     "node": ">=22.13"
