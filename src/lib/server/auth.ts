@@ -118,7 +118,7 @@ export async function checkPassword(userId: string, password: unknown): Promise<
 export async function authenticate(username: unknown, password: unknown): Promise<User | null> {
 	if (typeof username !== 'string' || typeof password !== 'string' || password.length > 1024) return null;
 	const row = getDb()
-		.prepare('SELECT id, username, password_hash, created_at FROM users WHERE username = ?')
+		.prepare('SELECT id, username, password_hash, is_admin, created_at FROM users WHERE username = ?')
 		.get(username.trim()) as UserRow | undefined;
 	if (!row) {
 		dummyHash ??= hashPassword(randomBytes(16).toString('hex'));
