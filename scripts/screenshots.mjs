@@ -272,7 +272,7 @@ try {
 		scale: 2,
 		theme: 'light',
 		
-		path: '/settings',
+		path: '/settings#people',
 		fullPage: true
 	});
 	await capture(browser, base, token, { file: 'mobile-list.png', width: 390, height: 844, scale: 3, theme: 'light', path: '/' });

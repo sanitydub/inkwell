@@ -31,8 +31,14 @@ describe('version history', () => {
 
 		const versions = (await me.get(`/api/notes/${note.id}/versions`)).body.versions;
 		expect(versions).toHaveLength(2);
-		const newest = (await me.get(`/api/notes/${note.id}/versions/${versions[0].id}`)).body;
-		expect(newest.content ?? newest.version?.content).toBe(long);
+		// Both edits can land in the same millisecond, so don't rely on which version is listed first.
+		const contents = await Promise.all(
+			versions.map(async (v: { id: string }) => {
+				const full = (await me.get(`/api/notes/${note.id}/versions/${v.id}`)).body;
+				return full.content ?? full.version?.content;
+			})
+		);
+		expect(contents).toContain(long);
 	});
 
 	it('restores a version, and the restore can be undone', async () => {
