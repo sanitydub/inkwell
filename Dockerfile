@@ -10,7 +10,10 @@ RUN npm run build
 # Everything the server needs is bundled into build/, so no node_modules ship.
 FROM node:24-slim
 WORKDIR /app
-ENV NODE_ENV=production \
+# The release being built (e.g. 1.2.0), set by the release workflow; shown in Settings.
+ARG INKWELL_VERSION=development
+ENV INKWELL_VERSION=$INKWELL_VERSION \
+    NODE_ENV=production \
     DATA_DIR=/data \
     PORT=3000 \
     BODY_SIZE_LIMIT=25M

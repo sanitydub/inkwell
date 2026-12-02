@@ -31,10 +31,13 @@ A simple note-taking app you host yourself. Write in a live view that formats as
 
 ## Run it with Docker
 
+Each [release](https://github.com/sanitydub/inkwell/releases) is published as a ready-made image, `ghcr.io/sanitydub/inkwell`, for regular PCs and servers (amd64) and for ARM boards like the Raspberry Pi (arm64). You don't need to download the code or build anything:
+
 ```bash
-git clone https://github.com/sanitydub/inkwell.git
-cd inkwell
-cp .env.docker.example .env   # then edit .env
+mkdir inkwell && cd inkwell
+curl -fsSLO https://raw.githubusercontent.com/sanitydub/inkwell/main/docker-compose.yml
+curl -fsSL -o .env https://raw.githubusercontent.com/sanitydub/inkwell/main/.env.docker.example
+# edit .env, then:
 docker compose up -d
 ```
 
@@ -42,11 +45,39 @@ Open the address you set as `INKWELL_ORIGIN` (by default http://localhost:3000) 
 
 Settings live in `.env`, next to `docker-compose.yml`:
 
+- `INKWELL_VERSION`: which release to run. `latest` (the default) follows every release; `1.2.0` stays on exactly that one; `1` follows 1.x releases but not a future 2.0.
 - `INKWELL_PORT`: the port on your machine (default 3000). Change it if something else already uses 3000.
 - `INKWELL_ORIGIN`: the exact address people type, including the port, e.g. `http://homeserver:3300` or `https://notes.example.com`.
 - `ALLOW_REGISTRATION`: set to `false` once everyone has an account (the first account can always be created, and admins can still add people in Settings).
+- `BACKUP_EVERY`, `BACKUP_KEEP`, `BACKUP_DIR`: see [Automatic backups](#automatic-backups).
 
-To upgrade, pull the latest code and rebuild: `git pull && docker compose up -d --build`.
+The running version is shown at the bottom of **Settings**, and by `GET /api/health`.
+
+### Upgrading
+
+Read the [release notes](https://github.com/sanitydub/inkwell/releases) first, then, in the folder with `docker-compose.yml`:
+
+```bash
+docker compose pull
+docker compose up -d
+```
+
+Your notes stay where they are. To be extra safe, use **Settings → Backups → Back up now** before upgrading. To go back to an earlier release, set `INKWELL_VERSION` to it in `.env` and run the same two commands.
+
+If you installed an earlier version by cloning this repository and building it, run `git pull` first; from then on, the commands above download the ready-made image instead of building, and your notes carry over.
+
+### Building it yourself
+
+To run your own changes, clone the repository and build the image from it:
+
+```bash
+git clone https://github.com/sanitydub/inkwell.git
+cd inkwell
+cp .env.docker.example .env   # then edit .env
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
+
+### HTTPS
 
 Put it behind a reverse proxy with HTTPS (Caddy, Traefik, nginx) for anything beyond your LAN or tailnet. Session cookies are marked `Secure` automatically when the app is served over HTTPS.
 
@@ -97,7 +128,7 @@ On Android and on computers, a long press (or right-click) on the installed app'
 
 Once installed, the app's own files (code, styles, fonts and icons) are kept on the device, so it opens quickly. Your notes are never stored there: they always come from your server, and without a connection the app shows a short "You're offline" page instead.
 
-Full installation needs the app to be served over **HTTPS** (or opened at `localhost`). That's a browser rule, not an Inkwell one. Over plain `http://` on your home network, Android and iPhone can still add a home-screen shortcut, but it opens like a bookmark. See [Run it with Docker](#run-it-with-docker) for putting Inkwell behind HTTPS.
+Full installation needs the app to be served over **HTTPS** (or opened at `localhost`). That's a browser rule, not an Inkwell one. Over plain `http://` on your home network, Android and iPhone can still add a home-screen shortcut, but it opens like a bookmark. See [HTTPS](#https) for putting Inkwell behind it.
 
 ## Formatting
 
@@ -277,6 +308,16 @@ Links work the same way: `[[Title]]` or `[[Title|shown text]]` in note content i
 Tags are read from `#words` in note content on every save (ignoring code), so there's no tag endpoint to write to. Filtering by `tag=project` also matches nested tags like `project/inkwell`.
 
 Errors look like `{ "status": 404, "message": "…" }`. Rate-limited requests get status `429` with a `Retry-After` header in seconds.
+
+### Releasing
+
+Releases are made on GitHub; nothing needs to be run locally.
+
+1. Go to **Releases → Draft a new release**.
+2. Under **Choose a tag**, type the new version with a `v` in front, e.g. `v1.2.0`, and pick **Create new tag on publish**. Use the next major number (`v2.0.0`) when upgrading needs people to do something, the next minor (`v1.3.0`) for new features, and the next patch (`v1.2.1`) for fixes only.
+3. Click **Generate release notes**, tidy them up if you like, and click **Publish release**.
+
+The [Release workflow](.github/workflows/release.yml) then runs the tests and publishes the image to `ghcr.io/sanitydub/inkwell` with the tags `1.2.0`, `1.2`, `1` and `latest`. It takes about ten minutes; progress shows under **Actions**. Every pull request also checks that the Docker image builds and starts.
 
 ### Database changes
 

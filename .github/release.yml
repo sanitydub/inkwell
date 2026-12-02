@@ -1,0 +1,5 @@
+# How GitHub groups pull requests when it writes release notes ("Generate release notes").
+changelog:
+  categories:
+    - title: What's new
+      labels: ['*']

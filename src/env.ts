@@ -19,6 +19,10 @@ export const variables = defineEnvVars({
 			return Math.floor(Number(m[1]) * unit);
 		}
 	},
+	INKWELL_VERSION: {
+		description: 'The release this server runs, e.g. 1.2.0. Set by the Docker image; "development" otherwise.',
+		schema: (value) => value?.trim().replace(/^v/, '') || 'development'
+	},
 	BACKUP_DIR: {
 		description: 'Folder for automatic backups. Default: "backups" inside DATA_DIR. Best on another disk.',
 		schema: (value) => value?.trim() || ''
