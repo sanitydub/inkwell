@@ -1,11 +1,48 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { ChevronLeft } from '@lucide/svelte';
+	import { ChevronLeft, KeyRound, Monitor, Moon, Palette, Paperclip, Sun, User, Users } from '@lucide/svelte';
 	import { api, ApiError } from '#lib/api.ts';
+	import { preferences, type Theme } from '#lib/preferences.svelte.ts';
 	import type { ApiToken, AttachmentUsage, ManagedUser, TokenScope } from '#lib/types.ts';
 
 	let { data } = $props();
 	const me = $derived(data.user);
+
+	// ---- Categories ---------------------------------------------------------------
+	// One category shows at a time. The open one is kept in the address (#appearance), so links,
+	// reloads and the back button land on it.
+
+	type Category = 'account' | 'appearance' | 'attachments' | 'tokens' | 'people';
+	const personal = [
+		{ id: 'account', label: 'Account', icon: User },
+		{ id: 'appearance', label: 'Appearance', icon: Palette },
+		{ id: 'attachments', label: 'Attachments', icon: Paperclip },
+		{ id: 'tokens', label: 'API tokens', icon: KeyRound }
+	] as const;
+	const server = [{ id: 'people', label: 'People', icon: Users }] as const;
+	const categories = $derived<readonly { id: Category }[]>(me.isAdmin ? [...personal, ...server] : personal);
+
+	let active = $state<Category>('account');
+	function readHash() {
+		const id = location.hash.slice(1);
+		active = categories.some((c) => c.id === id) ? (id as Category) : 'account';
+	}
+
+	// On phones the menu is a sideways-scrolling row of tabs; keep the open one in view.
+	let menu = $state<HTMLElement>();
+	$effect(() => {
+		menu
+			?.querySelector(`a[href="#${active}"]`)
+			?.scrollIntoView({ behavior: 'instant', block: 'nearest', inline: 'nearest' });
+	});
+
+	// ---- Appearance ---------------------------------------------------------------
+
+	const themes: { value: Theme; label: string; icon: typeof Sun }[] = [
+		{ value: 'system', label: 'Match system', icon: Monitor },
+		{ value: 'light', label: 'Light', icon: Sun },
+		{ value: 'dark', label: 'Dark', icon: Moon }
+	];
 
 	type Status = { ok: boolean; text: string } | null;
 
@@ -179,6 +216,8 @@
 	let resetPassword = $state('');
 
 	onMount(async () => {
+		readHash();
+		preferences.load();
 		try {
 			otherSessions = (await api.countOtherSessions()).otherSessions;
 		} catch (err) {
@@ -265,6 +304,8 @@
 	<title>Settings – Inkwell</title>
 </svelte:head>
 
+<svelte:window onhashchange={readHash} />
+
 {#snippet statusLine(status: Status)}
 	{#if status}
 		<p class="status" class:error={!status.ok} role={status.ok ? 'status' : 'alert'}>{status.text}</p>
@@ -275,286 +316,383 @@
 	<a class="back" href="/"><ChevronLeft size={18} /> Back to notes</a>
 	<h1>Settings</h1>
 
-	<section aria-labelledby="account-heading">
-		<h2 id="account-heading">Account</h2>
-		<p>
-			Signed in as <strong>{me.username}</strong>
-			{#if me.isAdmin}<span class="badge">Admin</span>{/if}
-			<br />
-			<span class="muted">Member since {day.format(me.createdAt)}</span>
-		</p>
-	</section>
-
-	<section aria-labelledby="password-heading">
-		<h2 id="password-heading">Password</h2>
-		<p class="muted">Changing your password signs you out on your other devices.</p>
-		<form class="fields" onsubmit={changePassword}>
-			<label>
-				<span>Current password</span>
-				<input type="password" autocomplete="current-password" required bind:value={currentPassword} />
-			</label>
-			<label>
-				<span>New password</span>
-				<input type="password" autocomplete="new-password" minlength="8" required bind:value={newPassword} />
-				<small>At least 8 characters.</small>
-			</label>
-			<label>
-				<span>Confirm new password</span>
-				<input type="password" autocomplete="new-password" minlength="8" required bind:value={confirmPassword} />
-			</label>
-			{@render statusLine(passwordStatus)}
-			<div>
-				<button class="btn primary" disabled={changingPassword}>
-					{changingPassword ? 'Changing password…' : 'Change password'}
-				</button>
-			</div>
-		</form>
-	</section>
-
-	<section aria-labelledby="devices-heading">
-		<h2 id="devices-heading">Devices</h2>
-		<p>
-			{#if otherSessions === null}
-				Checking where you’re signed in…
-			{:else if otherSessions === 0}
-				This is the only device signed in to your account.
-			{:else}
-				You’re also signed in on {plural(otherSessions, 'other device')}.
+	<div class="layout">
+		<nav class="menu" aria-label="Settings categories" bind:this={menu}>
+			<p class="menu-label">Personal</p>
+			<ul>
+				{#each personal as c (c.id)}
+					<li>
+						<a href="#{c.id}" aria-current={active === c.id ? 'page' : undefined}>
+							<c.icon size={17} aria-hidden="true" />
+							{c.label}
+						</a>
+					</li>
+				{/each}
+			</ul>
+			{#if me.isAdmin}
+				<p class="menu-label">Server</p>
+				<ul>
+					{#each server as c (c.id)}
+						<li>
+							<a href="#{c.id}" aria-current={active === c.id ? 'page' : undefined}>
+								<c.icon size={17} aria-hidden="true" />
+								{c.label}
+							</a>
+						</li>
+					{/each}
+				</ul>
 			{/if}
-		</p>
-		<button class="btn" disabled={!otherSessions} onclick={signOutOthers}>Sign out other devices</button>
-		{@render statusLine(devicesStatus)}
-	</section>
+		</nav>
 
-	<section aria-labelledby="tokens-heading">
-		<h2 id="tokens-heading">API tokens</h2>
-		<p class="muted">
-			Let scripts and apps use your notes through the API by sending
-			<code>Authorization: Bearer &lt;token&gt;</code>. A token can do what you can, except change account settings,
-			tokens or other accounts. Read-only tokens can’t change anything.
-		</p>
+		<div class="content">
+			{#if active === 'account'}
+				<section class="panel" aria-labelledby="account-heading">
+					<header class="panel-head">
+						<h2 id="account-heading">Account</h2>
+						<p>Your sign-in details and the devices you’re signed in on.</p>
+					</header>
 
-		{#if newSecret}
-			<div class="secret" role="status">
-				<p><strong>Copy this token now.</strong> It won’t be shown again.</p>
-				<div class="secret-row">
-					<input readonly value={newSecret.secret} aria-label="New API token" onfocus={(e) => e.currentTarget.select()} />
-					<button class="btn" onclick={copySecret}>{copied ? 'Copied' : 'Copy'}</button>
-				</div>
-			</div>
-		{/if}
+					<div class="card profile">
+						<span class="avatar" aria-hidden="true">{me.username.slice(0, 1).toUpperCase()}</span>
+						<div>
+							<p class="profile-name">
+								{me.username}
+								{#if me.isAdmin}<span class="badge">Admin</span>{/if}
+							</p>
+							<p class="muted">Member since {day.format(me.createdAt)}</p>
+						</div>
+					</div>
 
-		{#if tokens === null}
-			<p>Loading…</p>
-		{:else if tokens.length}
-			<div class="table-wrap">
-				<table>
-					<thead>
-						<tr>
-							<th scope="col">Name</th>
-							<th scope="col">Access</th>
-							<th scope="col">Last used</th>
-							<th scope="col">Expires</th>
-							<th scope="col"><span class="visually-hidden">Actions</span></th>
-						</tr>
-					</thead>
-					<tbody>
-						{#each tokens as t (t.id)}
-							<tr>
-								<td>{t.name} <span class="muted token-end">…{t.lastFour}</span></td>
-								<td>{t.scope === 'read' ? 'Read only' : 'Read & write'}</td>
-								<td class:muted={!t.lastUsedAt}>{t.lastUsedAt ? day.format(t.lastUsedAt) : 'Never'}</td>
-								<td class:expired={t.expiresAt !== null && t.expiresAt <= Date.now()}>{tokenExpiryText(t)}</td>
-								<td class="actions"><button class="btn danger" onclick={() => revokeToken(t)}>Revoke</button></td>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
-			</div>
-		{/if}
+					<div class="card">
+						<h3>Change password</h3>
+						<p class="lead">Changing your password signs you out on your other devices.</p>
+						<form class="fields" onsubmit={changePassword}>
+							<label>
+								<span>Current password</span>
+								<input type="password" autocomplete="current-password" required bind:value={currentPassword} />
+							</label>
+							<label>
+								<span>New password</span>
+								<input type="password" autocomplete="new-password" minlength="8" required bind:value={newPassword} />
+								<small>At least 8 characters.</small>
+							</label>
+							<label>
+								<span>Confirm new password</span>
+								<input type="password" autocomplete="new-password" minlength="8" required bind:value={confirmPassword} />
+							</label>
+							{@render statusLine(passwordStatus)}
+							<div>
+								<button class="btn primary" disabled={changingPassword}>
+									{changingPassword ? 'Changing password…' : 'Change password'}
+								</button>
+							</div>
+						</form>
+					</div>
 
-		<form class="fields token-form" onsubmit={createToken}>
-			<label>
-				<span>Token name</span>
-				<input bind:value={tokenName} maxlength="60" required placeholder="e.g. Phone app, backup script" />
-			</label>
-			<label>
-				<span>Access</span>
-				<select bind:value={tokenScope}>
-					<option value="write">Read & write</option>
-					<option value="read">Read only</option>
-				</select>
-			</label>
-			<label>
-				<span>Expires</span>
-				<select bind:value={tokenExpiry}>
-					<option value="30">In 30 days</option>
-					<option value="90">In 90 days</option>
-					<option value="365">In a year</option>
-					<option value="never">Never</option>
-				</select>
-			</label>
-			<div>
-				<button class="btn primary" disabled={creatingToken}>{creatingToken ? 'Creating…' : 'Create token'}</button>
-			</div>
-		</form>
-		{@render statusLine(tokensStatus)}
-	</section>
+					<div class="card">
+						<h3>Signed-in devices</h3>
+						<p class="lead">
+							{#if otherSessions === null}
+								Checking where you’re signed in…
+							{:else if otherSessions === 0}
+								This is the only device signed in to your account.
+							{:else}
+								You’re also signed in on {plural(otherSessions, 'other device')}.
+							{/if}
+						</p>
+						<button class="btn" disabled={!otherSessions} onclick={signOutOthers}>Sign out other devices</button>
+						{@render statusLine(devicesStatus)}
+					</div>
+				</section>
+			{:else if active === 'appearance'}
+				<section class="panel" aria-labelledby="appearance-heading">
+					<header class="panel-head">
+						<h2 id="appearance-heading">Appearance</h2>
+						<p>How Inkwell looks on this device.</p>
+					</header>
 
-	<section aria-labelledby="attachments-heading">
-		<h2 id="attachments-heading">Attachments</h2>
-		<p class="muted">Images and files you paste or drop into notes. Only you can open them.</p>
-		{#if attachments === null}
-			<p>Loading…</p>
-		{:else if !attachments.length}
-			<p>No attachments yet. Paste or drop an image or file into a note to add one.</p>
-		{:else}
-			<p>
-				{plural(attachments.length, 'file')}, {formatBytes(totalBytes)} in total.
-				{#if unused.length}{plural(unused.length, 'file')} {unused.length === 1 ? 'isn’t' : 'aren’t'} used in any note.{/if}
-			</p>
-			<div class="table-wrap">
-				<table>
-					<thead>
-						<tr>
-							<th scope="col">File</th>
-							<th scope="col" class="num">Size</th>
-							<th scope="col">Used in</th>
-							<th scope="col"><span class="visually-hidden">Actions</span></th>
-						</tr>
-					</thead>
-					<tbody>
-						{#each attachments as a (a.id)}
-							<tr>
-								<td class="file"><a href={a.url} target="_blank" rel="noopener">{a.name}</a></td>
-								<td class="num">{formatBytes(a.size)}</td>
-								<td class="used" class:muted={!a.usedBy.length}>
-									{a.usedBy.length
-										? a.usedBy.map((n) => (n.title.trim() || 'Untitled') + (n.history ? ' (history)' : '')).join(', ')
-										: 'Not used'}
-								</td>
-								<td class="actions"><button class="btn danger" onclick={() => deleteOneAttachment(a)}>Delete</button></td>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
-			</div>
-			<div class="after-table">
-				<button class="btn" disabled={!unused.length} onclick={deleteUnused}>
-					Delete unused{unused.length ? ` (${unused.length})` : ''}
-				</button>
-			</div>
-		{/if}
-		{@render statusLine(attachmentsStatus)}
-	</section>
+					<div class="card">
+						<h3 id="theme-heading">Theme</h3>
+						<p class="lead">Saved on this device only, so your phone and computer can differ.</p>
+						<div class="theme-options" role="radiogroup" aria-labelledby="theme-heading">
+							{#each themes as t (t.value)}
+								<label class="theme-option" class:selected={preferences.theme === t.value}>
+									<input
+										type="radio"
+										name="theme"
+										value={t.value}
+										checked={preferences.theme === t.value}
+										onchange={() => preferences.setTheme(t.value)}
+									/>
+									<t.icon size={20} aria-hidden="true" />
+									<span>{t.label}</span>
+								</label>
+							{/each}
+						</div>
+					</div>
+				</section>
+			{:else if active === 'attachments'}
+				<section class="panel" aria-labelledby="attachments-heading">
+					<header class="panel-head">
+						<h2 id="attachments-heading">Attachments</h2>
+						<p>Images and files you paste or drop into notes. Only you can open them.</p>
+					</header>
 
-	{#if me.isAdmin}
-		<section aria-labelledby="people-heading">
-			<h2 id="people-heading">People on this server</h2>
-			<p class="muted">
-				{#if data.signupsOpen}
-					Anyone who can reach this server can create an account. To stop that, set
-					<code>ALLOW_REGISTRATION=false</code>; you can still add people here.
-				{:else}
-					New sign-ups are turned off, so add people here.
-				{/if}
-			</p>
-
-			<div class="table-wrap">
-				<table>
-					<thead>
-						<tr>
-							<th scope="col">Username</th>
-							<th scope="col" class="num">Notes</th>
-							<th scope="col">Joined</th>
-							<th scope="col"><span class="visually-hidden">Actions</span></th>
-						</tr>
-					</thead>
-					<tbody>
-						{#each users as user (user.id)}
-							<tr>
-								<td>
-									{user.username}
-									{#if user.isAdmin}<span class="badge">Admin</span>{/if}
-									{#if user.id === me.id}<span class="muted">(you)</span>{/if}
-								</td>
-								<td class="num">{user.noteCount}</td>
-								<td>{day.format(user.createdAt)}</td>
-								<td class="actions">
-									{#if user.id !== me.id}
-										{#if resettingId === user.id}
-											<form class="reset" onsubmit={(e) => saveReset(e, user)}>
-												<input
-													use:focusOnShow
-													type="password"
-													aria-label="New password for {user.username}"
-													placeholder="New password"
-													autocomplete="new-password"
-													minlength="8"
-													required
-													bind:value={resetPassword}
-												/>
-												<button class="btn primary">Set password</button>
-												<button type="button" class="btn" onclick={() => (resettingId = null)}>Cancel</button>
-											</form>
-										{:else}
-											<button
-												class="btn"
-												onclick={() => {
-													resettingId = user.id;
-													resetPassword = '';
-												}}>Reset password</button
-											>
-											<button class="btn" onclick={() => toggleAdmin(user)}>
-												{user.isAdmin ? 'Remove admin' : 'Make admin'}
-											</button>
-											<button class="btn danger" onclick={() => deleteUser(user)}>Delete</button>
-										{/if}
+					<div class="card">
+						{#if attachments === null}
+							<p class="lead">Loading…</p>
+						{:else if !attachments.length}
+							<p class="lead">No attachments yet. Paste or drop an image or file into a note to add one.</p>
+						{:else}
+							<div class="summary">
+								<div>
+									<strong>{plural(attachments.length, 'file')}</strong>
+									<span class="muted">· {formatBytes(totalBytes)} in total</span>
+									{#if unused.length}
+										<p class="muted small">
+											{plural(unused.length, 'file')} {unused.length === 1 ? 'isn’t' : 'aren’t'} used in any note.
+										</p>
 									{/if}
-								</td>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
-			</div>
-			{@render statusLine(peopleStatus)}
+								</div>
+								<button class="btn" disabled={!unused.length} onclick={deleteUnused}>
+									Delete unused{unused.length ? ` (${unused.length})` : ''}
+								</button>
+							</div>
+							<div class="table-wrap">
+								<table>
+									<thead>
+										<tr>
+											<th scope="col">File</th>
+											<th scope="col" class="num">Size</th>
+											<th scope="col">Used in</th>
+											<th scope="col"><span class="visually-hidden">Actions</span></th>
+										</tr>
+									</thead>
+									<tbody>
+										{#each attachments as a (a.id)}
+											<tr>
+												<td class="file"><a href={a.url} target="_blank" rel="noopener">{a.name}</a></td>
+												<td class="num">{formatBytes(a.size)}</td>
+												<td class="used" class:muted={!a.usedBy.length}>
+													{a.usedBy.length
+														? a.usedBy.map((n) => (n.title.trim() || 'Untitled') + (n.history ? ' (history)' : '')).join(', ')
+														: 'Not used'}
+												</td>
+												<td class="actions"><button class="btn danger" onclick={() => deleteOneAttachment(a)}>Delete</button></td>
+											</tr>
+										{/each}
+									</tbody>
+								</table>
+							</div>
+						{/if}
+						{@render statusLine(attachmentsStatus)}
+					</div>
+				</section>
+			{:else if active === 'tokens'}
+				<section class="panel" aria-labelledby="tokens-heading">
+					<header class="panel-head">
+						<h2 id="tokens-heading">API tokens</h2>
+						<p>Keys that let other apps and scripts read or add notes for you. Keep them private, like a password.</p>
+					</header>
 
-			<h3>Add a person</h3>
-			<form class="fields" onsubmit={createUser}>
-				<label>
-					<span>Username</span>
-					<input
-						autocomplete="off"
-						autocapitalize="none"
-						spellcheck="false"
-						minlength="3"
-						maxlength="32"
-						required
-						bind:value={newUsername}
-					/>
-				</label>
-				<label>
-					<span>Password</span>
-					<input type="password" autocomplete="new-password" minlength="8" required bind:value={newUserPassword} />
-					<small>At least 8 characters. They can change it in Settings.</small>
-				</label>
-				<label class="check">
-					<input type="checkbox" bind:checked={newUserIsAdmin} />
-					<span>Make them an admin</span>
-				</label>
-				<div>
-					<button class="btn primary" disabled={creatingUser}>
-						{creatingUser ? 'Creating account…' : 'Create account'}
-					</button>
-				</div>
-			</form>
-		</section>
-	{/if}
+					<div class="card">
+						<h3>Your tokens</h3>
+						{#if newSecret}
+							<div class="secret" role="status">
+								<p><strong>Copy this token now.</strong> It won’t be shown again.</p>
+								<div class="secret-row">
+									<input readonly value={newSecret.secret} aria-label="New API token" onfocus={(e) => e.currentTarget.select()} />
+									<button class="btn" onclick={copySecret}>{copied ? 'Copied' : 'Copy'}</button>
+								</div>
+							</div>
+						{/if}
+						{#if tokens === null}
+							<p class="lead">Loading…</p>
+						{:else if !tokens.length}
+							<p class="lead">You haven’t made any tokens yet.</p>
+						{:else}
+							<div class="table-wrap">
+								<table>
+									<thead>
+										<tr>
+											<th scope="col">Name</th>
+											<th scope="col">Access</th>
+											<th scope="col">Last used</th>
+											<th scope="col">Expires</th>
+											<th scope="col"><span class="visually-hidden">Actions</span></th>
+										</tr>
+									</thead>
+									<tbody>
+										{#each tokens as t (t.id)}
+											<tr>
+												<td>{t.name} <span class="muted token-end">…{t.lastFour}</span></td>
+												<td>{t.scope === 'read' ? 'Read only' : 'Read & write'}</td>
+												<td class:muted={!t.lastUsedAt}>{t.lastUsedAt ? day.format(t.lastUsedAt) : 'Never'}</td>
+												<td class:expired={t.expiresAt !== null && t.expiresAt <= Date.now()}>{tokenExpiryText(t)}</td>
+												<td class="actions"><button class="btn danger" onclick={() => revokeToken(t)}>Revoke</button></td>
+											</tr>
+										{/each}
+									</tbody>
+								</table>
+							</div>
+						{/if}
+						{@render statusLine(tokensStatus)}
+					</div>
+
+					<div class="card">
+						<h3>Create a token</h3>
+						<p class="lead">
+							A token can do what you can, except change account settings, tokens or other accounts. Read-only tokens
+							can’t change anything.
+						</p>
+						<form class="fields" onsubmit={createToken}>
+							<label>
+								<span>Token name</span>
+								<input bind:value={tokenName} maxlength="60" required placeholder="e.g. Phone app, backup script" />
+							</label>
+							<label>
+								<span>Access</span>
+								<select bind:value={tokenScope}>
+									<option value="write">Read & write</option>
+									<option value="read">Read only</option>
+								</select>
+							</label>
+							<label>
+								<span>Expires</span>
+								<select bind:value={tokenExpiry}>
+									<option value="30">In 30 days</option>
+									<option value="90">In 90 days</option>
+									<option value="365">In a year</option>
+									<option value="never">Never</option>
+								</select>
+							</label>
+							<div>
+								<button class="btn primary" disabled={creatingToken}>{creatingToken ? 'Creating…' : 'Create token'}</button>
+							</div>
+						</form>
+						<p class="muted small how-to">
+							Apps send it as <code>Authorization: Bearer &lt;token&gt;</code>.
+						</p>
+					</div>
+				</section>
+			{:else if active === 'people' && me.isAdmin}
+				<section class="panel" aria-labelledby="people-heading">
+					<header class="panel-head">
+						<h2 id="people-heading">People</h2>
+						<p>Everyone with an account on this server. Only admins see this.</p>
+					</header>
+
+					<div class="card">
+						<h3>Accounts</h3>
+						<p class="lead">
+							{#if data.signupsOpen}
+								Anyone who can reach this server can create an account. To stop that, set
+								<code>ALLOW_REGISTRATION=false</code>; you can still add people here.
+							{:else}
+								New sign-ups are turned off, so add people below.
+							{/if}
+						</p>
+						<div class="table-wrap">
+							<table>
+								<thead>
+									<tr>
+										<th scope="col">Username</th>
+										<th scope="col" class="num">Notes</th>
+										<th scope="col">Joined</th>
+										<th scope="col"><span class="visually-hidden">Actions</span></th>
+									</tr>
+								</thead>
+								<tbody>
+									{#each users as user (user.id)}
+										<tr>
+											<td>
+												{user.username}
+												{#if user.isAdmin}<span class="badge">Admin</span>{/if}
+												{#if user.id === me.id}<span class="muted">(you)</span>{/if}
+											</td>
+											<td class="num">{user.noteCount}</td>
+											<td>{day.format(user.createdAt)}</td>
+											<td class="actions">
+												{#if user.id !== me.id}
+													{#if resettingId === user.id}
+														<form class="reset" onsubmit={(e) => saveReset(e, user)}>
+															<input
+																use:focusOnShow
+																type="password"
+																aria-label="New password for {user.username}"
+																placeholder="New password"
+																autocomplete="new-password"
+																minlength="8"
+																required
+																bind:value={resetPassword}
+															/>
+															<button class="btn primary">Set password</button>
+															<button type="button" class="btn" onclick={() => (resettingId = null)}>Cancel</button>
+														</form>
+													{:else}
+														<button
+															class="btn"
+															onclick={() => {
+																resettingId = user.id;
+																resetPassword = '';
+															}}>Reset password</button
+														>
+														<button class="btn" onclick={() => toggleAdmin(user)}>
+															{user.isAdmin ? 'Remove admin' : 'Make admin'}
+														</button>
+														<button class="btn danger" onclick={() => deleteUser(user)}>Delete</button>
+													{/if}
+												{/if}
+											</td>
+										</tr>
+									{/each}
+								</tbody>
+							</table>
+						</div>
+						{@render statusLine(peopleStatus)}
+					</div>
+
+					<div class="card">
+						<h3>Add a person</h3>
+						<p class="lead">Create an account, then give them the password privately.</p>
+						<form class="fields" onsubmit={createUser}>
+							<label>
+								<span>Username</span>
+								<input
+									autocomplete="off"
+									autocapitalize="none"
+									spellcheck="false"
+									minlength="3"
+									maxlength="32"
+									required
+									bind:value={newUsername}
+								/>
+							</label>
+							<label>
+								<span>Password</span>
+								<input type="password" autocomplete="new-password" minlength="8" required bind:value={newUserPassword} />
+								<small>At least 8 characters. They can change it in Settings.</small>
+							</label>
+							<label class="check">
+								<input type="checkbox" bind:checked={newUserIsAdmin} />
+								<span>Make them an admin</span>
+							</label>
+							<div>
+								<button class="btn primary" disabled={creatingUser}>
+									{creatingUser ? 'Creating account…' : 'Create account'}
+								</button>
+							</div>
+						</form>
+					</div>
+				</section>
+			{/if}
+		</div>
+	</div>
 </main>
 
 <style>
 	.settings {
-		max-width: 48rem;
+		max-width: 64rem;
 		margin: 0 auto;
 		padding: 1.25rem 1.5rem 5rem;
 	}
@@ -574,27 +712,213 @@
 		color: var(--ink);
 	}
 	h1 {
-		margin: 1.25rem 0 0.5rem;
+		margin: 1.25rem 0 0;
 		font-size: clamp(1.7rem, 1.2rem + 1.3vw, 2.3rem);
 		font-weight: 650;
 		letter-spacing: -0.02em;
 	}
-	section {
-		padding: 1.75rem 0;
-		border-top: 1px solid var(--line);
+
+	/* Side menu beside one category at a time; on phones the menu becomes a row of tabs. */
+	.layout {
+		display: grid;
+		grid-template-columns: 12.5rem minmax(0, 1fr);
+		gap: 2.5rem;
+		align-items: start;
+		margin-top: 1.75rem;
 	}
-	section:first-of-type {
-		border-top: 0;
+	.menu {
+		position: sticky;
+		top: 1.25rem;
 	}
-	h2 {
-		margin: 0 0 0.5rem;
+	.menu-label {
+		margin: 0 0 0.35rem;
+		padding: 0 0.65rem;
+		color: var(--faint);
+		font-size: 0.72rem;
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+	}
+	.menu ul {
+		margin: 0 0 1.5rem;
+		padding: 0;
+		list-style: none;
+	}
+	.menu a {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		padding: 0.5rem 0.65rem;
+		border-radius: var(--radius);
+		color: var(--muted);
+		font-size: 0.925rem;
+		font-weight: 500;
+		text-decoration: none;
+		white-space: nowrap;
+	}
+	.menu a:hover {
+		background: var(--panel);
+		color: var(--ink);
+	}
+	.menu a[aria-current='page'] {
+		background: var(--accent-soft);
+		color: var(--accent);
+		font-weight: 600;
+	}
+
+	.panel {
+		display: grid;
+		gap: 1.25rem;
+	}
+	.panel-head h2 {
+		margin: 0 0 0.3rem;
+		font-size: 1.35rem;
+		font-weight: 650;
+		letter-spacing: -0.01em;
+	}
+	.panel-head p {
+		margin: 0;
+		color: var(--muted);
+	}
+	.card {
+		padding: 1.25rem 1.35rem;
+		border: 1px solid var(--line);
+		border-radius: calc(var(--radius) * 1.5);
+	}
+	h3 {
+		margin: 0 0 0.3rem;
+		font-size: 1rem;
+		font-weight: 600;
+	}
+	.lead {
+		color: var(--muted);
+		font-size: 0.9rem;
+	}
+	.card > :last-child {
+		margin-bottom: 0;
+	}
+	.small {
+		font-size: 0.85rem;
+	}
+
+	.profile {
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+	}
+	.profile p {
+		margin: 0;
+	}
+	.profile-name {
 		font-size: 1.05rem;
 		font-weight: 600;
 	}
-	h3 {
-		margin: 2rem 0 0.75rem;
-		font-size: 0.95rem;
-		font-weight: 600;
+	.avatar {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 3rem;
+		height: 3rem;
+		border-radius: 50%;
+		background: var(--accent-soft);
+		color: var(--accent);
+		font-size: 1.25rem;
+		font-weight: 650;
+	}
+
+	.theme-options {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 8.5rem));
+		gap: 0.75rem;
+	}
+	.theme-option {
+		position: relative;
+		display: grid;
+		justify-items: center;
+		gap: 0.5rem;
+		padding: 1rem 0.5rem;
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		color: var(--muted);
+		cursor: pointer;
+	}
+	.theme-option:hover {
+		background: var(--panel);
+	}
+	.theme-option.selected {
+		border-color: var(--accent);
+		box-shadow: 0 0 0 1px var(--accent);
+		background: var(--accent-soft);
+		color: var(--accent);
+	}
+	.theme-option span {
+		font-size: 0.875rem;
+		font-weight: 500;
+	}
+	.theme-option input {
+		position: absolute;
+		opacity: 0;
+		pointer-events: none;
+	}
+	.theme-option:has(input:focus-visible) {
+		outline: 2px solid var(--accent);
+		outline-offset: 2px;
+	}
+
+	.summary {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 0.75rem;
+		margin-bottom: 0.75rem;
+	}
+	.summary p {
+		margin: 0.25rem 0 0;
+	}
+	.how-to {
+		margin: 1rem 0 0;
+	}
+
+	@media (max-width: 760px) {
+		.settings {
+			padding: 1rem 1rem 4rem;
+		}
+		.layout {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 1.25rem;
+			margin-top: 1rem;
+		}
+		.menu {
+			position: static;
+			display: flex;
+			overflow-x: auto;
+			margin: 0 -1rem;
+			padding: 0 1rem 0.25rem;
+			border-bottom: 1px solid var(--line);
+			scrollbar-width: none;
+		}
+		.menu-label {
+			display: none;
+		}
+		.menu ul {
+			display: flex;
+			margin: 0;
+		}
+		.menu a {
+			padding: 0.55rem 0.75rem;
+			border-radius: var(--radius) var(--radius) 0 0;
+		}
+		.menu a[aria-current='page'] {
+			background: transparent;
+			box-shadow: inset 0 -2px 0 var(--accent);
+		}
+		.card {
+			padding: 1rem;
+		}
+		.theme-options {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
 	}
 	p {
 		margin: 0 0 1rem;
@@ -667,9 +991,6 @@
 		color: var(--muted);
 		font-size: 0.8rem;
 	}
-	.token-form {
-		margin-top: 1.25rem;
-	}
 	.token-end {
 		font-family: var(--font-mono);
 		font-size: 0.8rem;
@@ -678,7 +999,7 @@
 		color: var(--danger);
 	}
 	.secret {
-		margin: 0 0 1rem;
+		margin: 0.75rem 0 1rem;
 		padding: 0.75rem 0.9rem;
 		border: 1px solid var(--accent);
 		border-radius: var(--radius);
@@ -759,9 +1080,6 @@
 		max-width: 16rem;
 		overflow: hidden;
 		text-overflow: ellipsis;
-	}
-	.after-table {
-		margin-top: 0.75rem;
 	}
 	.reset {
 		display: inline-flex;

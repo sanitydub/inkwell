@@ -125,7 +125,7 @@ Admins also see **People on this server**, where they can:
 - make someone an admin, or remove admin (there's always at least one admin);
 - delete an account along with all its notes.
 
-![The Settings page: account details, password change, devices, and the admin's list of people on the server](docs/screenshots/settings.png)
+![The Settings page, with its menu of categories (Account, Appearance, Attachments, API tokens, People) and the admin’s People section open](docs/screenshots/settings.png)
 
 ## Importing notes
 
