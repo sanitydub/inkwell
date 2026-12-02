@@ -160,8 +160,11 @@ With Docker, both live in the `inkwell_inkwell-data` volume.
 npm install
 npm run dev          # http://localhost:5173
 npm run check        # type-check
+npm test             # build, then run the automated tests
 npm run screenshots  # regenerate docs/screenshots
 ```
+
+`npm test` builds the app, starts it with a throwaway database, and checks the main features through the API: accounts and sign-in limits, admin tools, saving, search, tags, notebooks, trash, links, version history, API tokens, attachments, and export/import. Small tests for the text helpers (tags, links, fuzzy matching, diffs) run alongside. Tests live in `tests/`; add one when you add or fix a feature.
 
 `npm run screenshots` builds the app, runs it with a throwaway database of demo notes, and captures the README images with a Chromium-based browser (Brave, Chrome, Chromium or Edge; set `BROWSER_PATH` to choose one). Run it after visible UI changes and commit the updated images.
 
