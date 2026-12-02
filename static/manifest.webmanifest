@@ -8,6 +8,19 @@
 	"display": "standalone",
 	"background_color": "#f3f5f2",
 	"theme_color": "#f3f5f2",
+	"shortcuts": [
+		{
+			"name": "New note",
+			"url": "/?new",
+			"icons": [{ "src": "/icons/shortcut-new.png", "sizes": "96x96", "type": "image/png" }]
+		},
+		{
+			"name": "Today’s note",
+			"short_name": "Today",
+			"url": "/?today",
+			"icons": [{ "src": "/icons/shortcut-today.png", "sizes": "96x96", "type": "image/png" }]
+		}
+	],
 	"icons": [
 		{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
 		{ "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

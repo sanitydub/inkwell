@@ -11,6 +11,7 @@ A simple note-taking app you host yourself. Write in a live view that formats as
 - One live view: you edit the formatted note directly, like Obsidian's Live Preview. Markdown symbols show only on the line you're editing, checkboxes tick with a click, and links and tags open with a click. **Show Markdown** on the toolbar switches to plain source.
 - Formatting toolbar and shortcuts: bold, italic, underline, strikethrough, highlight in five colours, headings, bulleted/numbered/task lists, quotes, code, links and tables
 - Full-text search with prefix matching
+- **Today** in the sidebar opens a note for today's date (like `2026-12-02`), starting it the first time, in a “Daily notes” notebook
 - Quick switcher (Ctrl/⌘+P) to jump to any note by typing part of its title, and a command palette (Ctrl/⌘+Shift+P) for everything else
 - Images and file attachments: paste or drop them into a note; images show in the note, other files open with a click
 - Notebooks to group notes, and inline `#tags` (nested like `#project/inkwell`) typed anywhere in a note
@@ -91,6 +92,8 @@ Inkwell can sit on your phone's home screen with its own icon and open full-scre
 - **Android:** open Inkwell in Chrome, tap the **⋮** menu, then **Install app** (or **Add to Home screen**).
 
 The same works on a computer: Chrome and Edge show an install button in the address bar.
+
+On Android and on computers, a long press (or right-click) on the installed app's icon offers two shortcuts: **New note** and **Today's note**. iPhones don't support these shortcuts. The same actions work as links: `/?new` starts a new note, and `/?today` opens today's note.
 
 Once installed, the app's own files (code, styles, fonts and icons) are kept on the device, so it opens quickly. Your notes are never stored there: they always come from your server, and without a connection the app shows a short "You're offline" page instead.
 
@@ -259,6 +262,7 @@ A token can do everything you can through the API except the routes under `/api/
 | `DELETE` | `/api/attachments/:id` | deletes one attachment |
 | `DELETE` | `/api/attachments?unused=true` | deletes attachments no note links to |
 | `POST`   | `/api/import`         | multipart form data, one or more `files` (.md, .txt, .docx, .zip) |
+| `POST`   | `/api/today`          | `{ date: "2026-12-02" }`: the note titled with that date (outside the trash), created in the “Daily notes” notebook if there isn't one. Returns `{ note, created }` |
 | `GET`    | `/api/titles`         | every note title (for resolving links)        |
 | `GET`    | `/api/notes/:id/backlinks` | notes that `[[link]]` here, with the linking line |
 | `GET`    | `/api/notes/:id/relink` | `?from=<old title>`: notes whose links would move to this note's current title |

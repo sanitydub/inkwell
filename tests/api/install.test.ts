@@ -16,6 +16,9 @@ describe('install as an app', () => {
 		const sizes = manifest.icons.map((i: { sizes: string }) => i.sizes);
 		expect(sizes).toEqual(expect.arrayContaining(['192x192', '512x512']));
 		for (const icon of manifest.icons) expect((await c.get(icon.src)).status).toBe(200);
+		const shortcuts = manifest.shortcuts.map((s: { url: string }) => s.url);
+		expect(shortcuts).toEqual(['/?new', '/?today']);
+		for (const s of manifest.shortcuts) expect((await c.get(s.icons[0].src)).status).toBe(200);
 	});
 
 	it('links the description and the iPhone icon from every page', async () => {

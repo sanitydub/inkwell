@@ -62,6 +62,7 @@
 		];
 		return [
 			{ label: 'New note', run: () => ws.create() },
+			{ label: 'Open today’s note', run: () => ws.openToday() },
 			{ label: 'Search notes', key: 'Mod-k', run: onsearch },
 			...(open
 				? [
