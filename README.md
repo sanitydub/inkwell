@@ -10,6 +10,13 @@
 </p>
 
 <p align="center">
+  <a href="https://fernlightapps.com/inkwell/"><strong>Website</strong></a> ·
+  <a href="#install">Install</a> ·
+  <a href="docs/guide.md">User guide</a> ·
+  <a href="https://github.com/sanitydub/inkwell/releases">Releases</a>
+</p>
+
+<p align="center">
   <a href="https://github.com/sanitydub/inkwell/releases/latest"><img src="https://img.shields.io/github/v/release/sanitydub/inkwell?label=release" alt="Latest release"></a>
   <a href="https://github.com/sanitydub/inkwell/actions/workflows/test.yml"><img src="https://github.com/sanitydub/inkwell/actions/workflows/test.yml/badge.svg" alt="Tests"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="License: AGPL-3.0"></a>
