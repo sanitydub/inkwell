@@ -20,7 +20,7 @@
 		try {
 			if (registering) await api.register(username, password);
 			else await api.login(username, password);
-			location.href = '/';
+			location.href = data.next;
 		} catch (err) {
 			problem = err instanceof ApiError ? err.message : 'Something went wrong. Try again.';
 			busy = false;

@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { ChevronLeft, DatabaseBackup, KeyRound, Monitor, Moon, Palette, Paperclip, Sun, User, Users } from '@lucide/svelte';
+	import { page } from '$app/state';
+	import { ChevronLeft, DatabaseBackup, KeyRound, Share2, Monitor, Moon, Palette, Paperclip, Sun, User, Users } from '@lucide/svelte';
 	import { api, ApiError } from '#lib/api.ts';
 	import { preferences, type Theme } from '#lib/preferences.svelte.ts';
+	import { bookmarklet } from '#lib/capture.ts';
 	import type { ApiToken, AttachmentUsage, BackupStatus, ManagedUser, TokenScope } from '#lib/types.ts';
 
 	let { data } = $props();
@@ -12,10 +14,11 @@
 	// One category shows at a time. The open one is kept in the address (#appearance), so links,
 	// reloads and the back button land on it.
 
-	type Category = 'account' | 'appearance' | 'attachments' | 'tokens' | 'people' | 'backups';
+	type Category = 'account' | 'appearance' | 'capture' | 'attachments' | 'tokens' | 'people' | 'backups';
 	const personal = [
 		{ id: 'account', label: 'Account', icon: User },
 		{ id: 'appearance', label: 'Appearance', icon: Palette },
+		{ id: 'capture', label: 'Quick capture', icon: Share2 },
 		{ id: 'attachments', label: 'Attachments', icon: Paperclip },
 		{ id: 'tokens', label: 'API tokens', icon: KeyRound }
 	] as const;
@@ -26,6 +29,7 @@
 	const categories = $derived<readonly { id: Category }[]>(me.isAdmin ? [...personal, ...server] : personal);
 
 	let active = $state<Category>('account');
+	const capturePath = $derived(bookmarklet(page.url.origin));
 	function readHash() {
 		const id = location.hash.slice(1);
 		active = categories.some((c) => c.id === id) ? (id as Category) : 'account';
@@ -478,6 +482,44 @@
 								</label>
 							{/each}
 						</div>
+					</div>
+				</section>
+			{:else if active === 'capture'}
+				<section class="panel" aria-labelledby="capture-heading">
+					<header class="panel-head">
+						<h2 id="capture-heading">Quick capture</h2>
+						<p>Save links, text and photos from other apps as new notes. Inkwell asks before saving.</p>
+					</header>
+
+					<div class="card">
+						<h3>From your phone’s Share menu</h3>
+						<p class="lead">
+							On Android, <a href="https://github.com/sanitydub/inkwell#install-on-your-phone">install Inkwell</a>
+							to your home screen. It then appears in the Share menu of other apps: share a web page, some text
+							or a photo and pick Inkwell.
+						</p>
+						<p class="lead small">
+							iPhones and iPads don’t let web apps join the Share menu, so use the browser button below in
+							Safari instead.
+						</p>
+					</div>
+
+					<div class="card">
+						<h3>From your browser</h3>
+						<p class="lead">
+							Drag this button to your bookmarks bar. On any web page, click it to save the page, and any
+							text you’ve selected, to Inkwell.
+						</p>
+						<p>
+							<!-- A bookmarklet: it runs only when dragged to the bookmarks bar and clicked there. -->
+							<a class="btn primary bookmarklet" href={capturePath} onclick={(e) => e.preventDefault()}>
+								<Share2 size={15} aria-hidden="true" />Save to Inkwell
+							</a>
+						</p>
+						<p class="lead small">
+							Can’t drag it? Add a bookmark by hand and paste this as its address:
+						</p>
+						<input class="code" readonly value={capturePath} aria-label="Browser button code" onfocus={(e) => e.currentTarget.select()} />
 					</div>
 				</section>
 			{:else if active === 'attachments'}
@@ -1176,6 +1218,14 @@
 	}
 	.secret-row .btn {
 		height: 2.4rem;
+	}
+	.bookmarklet {
+		cursor: grab;
+	}
+	.code {
+		width: 100%;
+		font-family: var(--font-mono);
+		font-size: 0.8rem;
 	}
 
 	.status {

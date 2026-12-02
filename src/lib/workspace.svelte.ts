@@ -2,6 +2,7 @@ import { api, ApiError, type ImportResult } from './api';
 import { snippetFrom } from './snippet';
 import { noteToMarkdown, safeFileName } from './note-file';
 import { isLinkableTitle, normalizeTitle } from './links';
+import { captureToNote, type Captured } from './capture';
 import { DEFAULT_SORT, type Backlink, type Note, type Notebook, type NotePatch, type NoteSort, type NoteSummary, type NoteTitle, type TagCount, type View } from './types';
 
 export type SaveState = 'idle' | 'pending' | 'saving' | 'saved' | 'error';
@@ -212,6 +213,28 @@ export class Workspace {
 			await Promise.all([this.refresh(), this.refreshSidebar(), this.refreshTitles()]);
 		} catch (err) {
 			this.#fail(err);
+		}
+	}
+
+	/**
+	 * Saves something shared from another app as a new note and opens it. Files are uploaded first
+	 * and added at the end. Returns false (with the error shown) if it couldn't be saved.
+	 */
+	async saveCapture(capture: Captured, notebookId: string | null): Promise<boolean> {
+		await this.flush();
+		try {
+			const uploaded = capture.files.length ? await api.uploadAttachments(capture.files) : [];
+			const fields = captureToNote(capture, uploaded.map((a) => a.markdown));
+			const note = await api.createNote({ ...fields, notebookId });
+			this.query = '';
+			await this.#show('all', notebookId, null);
+			this.#opened(note);
+			this.message = 'Saved as a new note.';
+			await Promise.all([this.refresh(), this.refreshSidebar(), this.refreshTitles()]);
+			return true;
+		} catch (err) {
+			this.#fail(err);
+			return false;
 		}
 	}
 

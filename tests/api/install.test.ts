@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Client } from '../setup/client';
+import { Client, signUp } from '../setup/client';
 
 // Installing Inkwell to a phone's home screen needs the app description file, its icons and the
 // offline helper (service worker) to be served.
@@ -19,6 +19,32 @@ describe('install as an app', () => {
 		const shortcuts = manifest.shortcuts.map((s: { url: string }) => s.url);
 		expect(shortcuts).toEqual(['/?new', '/?today']);
 		for (const s of manifest.shortcuts) expect((await c.get(s.icons[0].src)).status).toBe(200);
+	});
+
+	it('joins the phone’s Share menu', async () => {
+		const manifest = (await new Client().get('/manifest.webmanifest')).body;
+		expect(manifest.share_target).toMatchObject({
+			action: '/share',
+			method: 'POST',
+			enctype: 'multipart/form-data',
+			params: { title: 'title', text: 'text', url: 'url' }
+		});
+		expect(manifest.share_target.params.files[0].name).toBe('files');
+	});
+
+	it('comes back to a shared link after signing in', async () => {
+		const me = await signUp('next');
+		const res = await me.get(`/login?${new URLSearchParams({ next: '/?share&url=https%3A%2F%2Fexample.com' })}`);
+		expect(res.status).toBe(303);
+		expect(res.headers.get('location')).toBe('/?share&url=https%3A%2F%2Fexample.com');
+	});
+
+	it('never sends people to another site after signing in', async () => {
+		const me = await signUp('next');
+		for (const next of ['//evil.example', 'https://evil.example', '/\\evil.example']) {
+			const res = await me.get(`/login?${new URLSearchParams({ next })}`);
+			expect(res.headers.get('location')).toBe('/');
+		}
 	});
 
 	it('links the description and the iPhone icon from every page', async () => {

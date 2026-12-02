@@ -31,6 +31,7 @@
 ## What it does
 
 - **Write** in one live view: Markdown formats as you type, with a toolbar for bold, highlights, headings, lists, checkboxes, links and tables. Paste or drop in images and files.
+- **Capture** links, text and photos from your phone's Share menu or a browser button.
 - **Organise** with notebooks, `#tags`, `[[links]]` between notes (with backlinks), pins, and a **Today** note for each day.
 - **Find** anything with full-text search, or jump to a note by typing part of its title (Ctrl/⌘+P).
 - **Keep it safe** with version history for every note, automatic daily backups of the whole server, and one-click export of everything.
@@ -98,7 +99,7 @@ Open Inkwell on your phone, then:
 - **iPhone or iPad:** in Safari, tap **Share**, then **Add to Home Screen**.
 - **Android:** in Chrome, tap **⋮**, then **Install app**.
 
-It gets its own icon and opens full-screen. On Android, a long press on the icon offers **New note** and **Today's note**. Your notes stay on your server and are never stored on the phone. Installing needs HTTPS; over plain `http://`, the icon opens like a bookmark.
+It gets its own icon and opens full-screen. On Android, a long press on the icon offers **New note** and **Today's note**, and Inkwell joins the **Share** menu, so you can save links, text and photos from other apps. Your notes stay on your server and are never stored on the phone. Installing needs HTTPS; over plain `http://`, the icon opens like a bookmark.
 
 ## Backups
 

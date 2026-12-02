@@ -3,10 +3,13 @@
 // kept on the device and served from there. Notes, pages and everything under /api always come
 // from the server, so nothing private is stored and nothing goes stale. Without a connection,
 // opening the app shows a short "you're offline" page instead of the browser's error.
+//
+// It also receives things shared from the phone's Share menu (see src/lib/capture.ts).
 
 import { assets, immutable } from '$app/manifest';
 import { version } from '$app/env';
 import { asset } from '$app/paths';
+import { SHARE_CACHE, SHARE_KEY } from '#lib/capture.ts';
 
 const sw = self as unknown as ServiceWorkerGlobalScope;
 const CACHE = `inkwell-${version}`;
@@ -27,7 +30,9 @@ sw.addEventListener('activate', (event) => {
 	event.waitUntil(
 		caches
 			.keys()
-			.then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
+			.then((keys) =>
+				Promise.all(keys.filter((key) => key !== CACHE && key !== SHARE_CACHE).map((key) => caches.delete(key)))
+			)
 			.then(() => sw.clients.claim())
 	);
 });
@@ -55,9 +60,28 @@ const OFFLINE_PAGE = `<!doctype html>
 
 sw.addEventListener('fetch', (event) => {
 	const { request } = event;
-	if (request.method !== 'GET') return;
 	const url = new URL(request.url);
 	if (url.origin !== sw.location.origin) return;
+
+	// Something shared from the phone's Share menu (the manifest's share_target). Keep it on the
+	// device for a moment and open the app, which asks whether to save it as a note.
+	if (request.method === 'POST' && url.pathname === '/share') {
+		event.respondWith(
+			(async () => {
+				try {
+					const form = await request.formData();
+					const cache = await caches.open(SHARE_CACHE);
+					await cache.put(SHARE_KEY, new Response(form));
+				} catch {
+					/* nothing usable was shared; just open the app */
+				}
+				return Response.redirect(new URL('/?share', sw.location.origin).href, 303);
+			})()
+		);
+		return;
+	}
+
+	if (request.method !== 'GET') return;
 
 	if (ASSETS.has(url.pathname)) {
 		event.respondWith(caches.match(request).then((cached) => cached ?? fetch(request)));
