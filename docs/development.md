@@ -15,7 +15,7 @@ npm run screenshots  # regenerate docs/screenshots
 npm run icons        # regenerate static/icons from static/favicon.svg
 ```
 
-**Tests.** `npm test` builds the app, starts it with a throwaway database, and checks the main features through the API: accounts and sign-in limits, admin tools, saving, search, tags, notebooks, trash, links, version history, API tokens, attachments, import and export, backups, the Today note, and phone install. Small tests for the text helpers (tags, links, fuzzy matching, diffs) run alongside. Tests live in `tests/`; add one when you add or fix a feature.
+**Tests.** `npm test` builds the app, starts it with a throwaway database, and checks the main features through the API: accounts and sign-in limits, admin tools, saving, search, tags, notebooks, trash, links, version history, API tokens, attachments, import and export, backups, the Today note, phone install and quick capture. Small tests for the text helpers (tags, links, fuzzy matching, diffs) run alongside. Tests live in `tests/`; add one when you add or fix a feature.
 
 **Screenshots.** `npm run screenshots` runs the app with demo notes and captures the images in `docs/screenshots` with a Chromium-based browser (Brave, Chrome, Chromium or Edge; set `BROWSER_PATH` to choose one). Run it after visible changes and commit the new images.
 

@@ -7,6 +7,7 @@
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Organising notes](#organising-notes)
 - [The Today note](#the-today-note)
+- [Quick capture](#quick-capture)
 - [Version history](#version-history)
 - [Importing notes](#importing-notes)
 - [Exporting notes](#exporting-notes)
@@ -65,6 +66,15 @@ On a Mac, use ⌘ instead of Ctrl. Firefox keeps Ctrl+Shift+P for private window
 
 **Today** at the top of the sidebar opens a note titled with today's date, like `2026-12-02`, and starts it the first time. These notes go in a **Daily notes** notebook. It's also in the command palette, and as a shortcut on the [installed phone app](../README.md#install-on-your-phone).
 
+## Quick capture
+
+Save things from other apps without opening Inkwell first. Inkwell shows what's about to be saved, lets you change the title and pick a notebook, and saves it as a new note.
+
+- **Android:** once Inkwell is [installed](../README.md#install-on-your-phone), it appears in other apps' **Share** menu. Share a web page, some text, or photos and files, and pick Inkwell.
+- **Any browser:** in **Settings → Quick capture**, drag the **Save to Inkwell** button to your bookmarks bar. Click it on any web page to save the page's title and address, plus any text you've selected.
+
+iPhones and iPads don't let web apps join the Share menu, so use the browser button in Safari there. If you're signed out, Inkwell asks you to sign in first and then carries on.
+
 ## Version history
 
 The clock button above a note opens **History**. Pick a version to see what's different from the note now, or switch to **Full version** to read it formatted. **Restore this version** puts it back. The text it replaces is kept as a version first, so a restore can be undone the same way.
@@ -98,6 +108,7 @@ Click your name at the bottom of the sidebar to open **Settings**. Its sections:
 
 - **Account:** change your password (which signs out your other devices), or sign out other devices directly.
 - **Appearance:** light, dark, or match your device. The sun/moon button in the sidebar switches it too. This is saved per device.
+- **Quick capture:** how to save from your phone's Share menu, and the browser button; see [Quick capture](#quick-capture).
 - **Attachments:** every file you've uploaded and the notes that use it. Delete one, or all the ones no note uses. A file only an earlier version uses is marked "(history)" and counts as used, so restoring that version never shows a broken image. Unused files are never deleted automatically.
 - **API tokens:** keys for scripts and other apps; see the [API guide](api.md).
 
@@ -108,4 +119,4 @@ Admins also see:
 
 The version of Inkwell that's running is shown at the bottom.
 
-![The Settings page, with its menu of categories (Account, Appearance, Attachments, API tokens, People, Backups) and the admin’s People section open](screenshots/settings.png)
+![The Settings page, with its menu of categories (Account, Appearance, Quick capture, Attachments, API tokens, People, Backups) and the admin’s People section open](screenshots/settings.png)

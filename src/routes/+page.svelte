@@ -8,6 +8,8 @@
 	import NoteList from '#lib/components/NoteList.svelte';
 	import NotePane from '#lib/components/NotePane.svelte';
 	import CommandPalette from '#lib/components/CommandPalette.svelte';
+	import CaptureDialog from '#lib/components/CaptureDialog.svelte';
+	import { captureFromParams, takeSharedFromDevice, type Captured } from '#lib/capture.ts';
 	import { preferences } from '#lib/preferences.svelte.ts';
 
 	let { data } = $props();
@@ -19,6 +21,8 @@
 	let searchInput = $state<HTMLInputElement>();
 	/** Which palette is open: the note switcher (Ctrl/Cmd+P) or commands (Ctrl/Cmd+Shift+P). */
 	let palette = $state<'notes' | 'commands' | null>(null);
+	/** Something shared from another app, waiting for "Save note" or "Cancel". */
+	let capture = $state<Captured | null>(null);
 
 	function focusSearch() {
 		drawerOpen = false;
@@ -42,6 +46,15 @@
 			replaceState(url, {});
 			action();
 		} else if (id) ws.open(id);
+
+		// Something shared into Inkwell: from the phone's Share menu (kept by the service worker,
+		// checked on every start so it survives signing in first), or from the browser button.
+		const fromAddress = captureFromParams(url.searchParams);
+		if (url.searchParams.has('share')) {
+			for (const key of ['share', 'title', 'text', 'url']) url.searchParams.delete(key);
+			replaceState(url, {});
+		}
+		takeSharedFromDevice().then((shared) => (capture = shared ?? fromAddress));
 
 		const onKey = (e: KeyboardEvent) => {
 			if (e.key === 'Escape' && drawerOpen) drawerOpen = false;
@@ -124,6 +137,10 @@
 		onsearch={focusSearch}
 		onsignout={signOut}
 	/>
+{/if}
+
+{#if capture}
+	<CaptureDialog {ws} {capture} onclose={() => (capture = null)} />
 {/if}
 
 <div class="toasts">
