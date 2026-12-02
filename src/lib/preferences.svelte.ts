@@ -53,6 +53,13 @@ class Preferences {
 		const root = document.documentElement;
 		if (theme === 'system') delete root.dataset.theme;
 		else root.dataset.theme = theme;
+		// The phone's top bar (when installed as an app) matches; the same colours as in app.html.
+		const metas = document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]');
+		metas.forEach((m) => {
+			const media = m.getAttribute('media') ?? '';
+			const wantsDark = theme === 'dark' || (theme === 'system' && media.includes('dark'));
+			m.content = wantsDark ? '#161718' : '#f3f5f2';
+		});
 		write(THEME_KEY, theme === 'system' ? null : theme);
 	}
 
