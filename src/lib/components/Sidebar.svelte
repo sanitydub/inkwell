@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { FileArchive, FileText, FileUp, Hash, LogOut, Monitor, Moon, Notebook as NotebookIcon, Pin, Plus, Settings, Sun, Trash2 } from '@lucide/svelte';
+	import { CalendarDays, FileArchive, FileText, FileUp, Hash, LogOut, Monitor, Moon, Notebook as NotebookIcon, Pin, Plus, Settings, Sun, Trash2 } from '@lucide/svelte';
 	import type { User, View } from '#lib/types.ts';
 	import type { Workspace } from '#lib/workspace.svelte.ts';
 	import { preferences, THEME_LABELS } from '#lib/preferences.svelte.ts';
@@ -68,6 +68,12 @@
 
 	<div class="scroll">
 		<ul class="items">
+			<li>
+				<button class="item" onclick={() => go(() => ws.openToday())} title="Open today’s note, or start it">
+					<CalendarDays size={16} strokeWidth={1.75} />
+					<span class="name">Today</span>
+				</button>
+			</li>
 			{#each views as v (v.id)}
 				<li>
 					<button class="item" aria-current={isViewActive(v.id) ? 'page' : undefined} onclick={() => go(() => ws.setView(v.id))}>

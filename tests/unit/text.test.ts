@@ -5,6 +5,7 @@ import { fuzzyMatch } from '../../src/lib/fuzzy';
 import { diffLines } from '../../src/lib/diff';
 import { AttemptLimiter } from '../../src/lib/server/rate-limit';
 import { backupDue } from '../../src/lib/server/backup-due';
+import { localDate } from '../../src/lib/workspace.svelte';
 
 // The small text tools behind tags, links, the quick switcher and the history compare view.
 
@@ -75,5 +76,12 @@ describe('backup schedule', () => {
 	});
 	it('is never due when backups are off', () => {
 		expect(backupDue(null, 0, 0)).toBe(false);
+	});
+});
+
+describe('today’s date', () => {
+	it('uses the device’s own calendar date, padded', () => {
+		expect(localDate(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
+		expect(localDate(new Date(2026, 11, 31, 0, 1))).toBe('2026-12-31');
 	});
 });

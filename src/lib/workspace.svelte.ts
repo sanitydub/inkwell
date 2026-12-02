@@ -215,6 +215,23 @@ export class Workspace {
 		}
 	}
 
+	/** Opens today's daily note (by this device's clock), creating it the first time. */
+	async openToday() {
+		await this.flush();
+		this.query = '';
+		if (this.view !== 'all') this.view = 'all';
+		try {
+			const { note, created } = await api.openToday(localDate());
+			this.#opened(note);
+			if (created) {
+				this.freshNoteId = null;
+				await Promise.all([this.refresh(), this.refreshSidebar(), this.refreshTitles()]);
+			}
+		} catch (err) {
+			this.#fail(err);
+		}
+	}
+
 	/** Records a local edit and schedules an autosave. */
 	edit(fields: { title?: string; content?: string }) {
 		const note = this.current;
@@ -569,4 +586,10 @@ function describeImport({ imported, notebooksCreated, attachments, skipped }: Im
 	text += '.';
 	if (skipped.length) text += ` Skipped ${plural(skipped.length, 'file')} Inkwell can’t import.`;
 	return text;
+}
+
+/** Today's date on this device, like 2026-12-02: the title of today's daily note. */
+export function localDate(now = new Date()): string {
+	const pad = (n: number) => String(n).padStart(2, '0');
+	return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }

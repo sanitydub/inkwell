@@ -134,6 +134,7 @@ export const api = {
 	updateUser: (id: string, patch: { password?: string; isAdmin?: boolean }) =>
 		request<ManagedUser>('PATCH', `/admin/users/${encodeURIComponent(id)}`, patch),
 	deleteUser: (id: string) => request<void>('DELETE', `/admin/users/${encodeURIComponent(id)}`),
+	openToday: (date: string) => request<{ note: Note; created: boolean }>('POST', '/today', { date }),
 	backupStatus: () => request<BackupStatus>('GET', '/admin/backups'),
 	createBackup: () => request<Backup>('POST', '/admin/backups'),
 

@@ -31,8 +31,17 @@
 		ws.refresh();
 		ws.refreshSidebar();
 		ws.refreshTitles();
-		const id = new URL(location.href).searchParams.get('note');
-		if (id) ws.open(id);
+		// ?today and ?new open today's note or a new one (the home-screen shortcuts use these).
+		// They're removed from the address so a reload doesn't do it again.
+		const url = new URL(location.href);
+		const id = url.searchParams.get('note');
+		if (url.searchParams.has('today') || url.searchParams.has('new')) {
+			const action = url.searchParams.has('today') ? () => ws.openToday() : () => ws.create();
+			url.searchParams.delete('today');
+			url.searchParams.delete('new');
+			replaceState(url, {});
+			action();
+		} else if (id) ws.open(id);
 
 		const onKey = (e: KeyboardEvent) => {
 			if (e.key === 'Escape' && drawerOpen) drawerOpen = false;

@@ -21,6 +21,20 @@ const ICONS = [
 	{ file: 'apple-touch-icon.png', size: 180, share: 0.62 }
 ];
 
+// Icons for the long-press shortcuts in the manifest: a Lucide outline on the app's colours.
+const INK = '#3A3F8F';
+const outline = (paths) =>
+	`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+const SHORTCUTS = [
+	{ file: 'shortcut-new.png', svg: outline('<path d="M5 12h14"/><path d="M12 5v14"/>') },
+	{
+		file: 'shortcut-today.png',
+		svg: outline(
+			'<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/>'
+		)
+	}
+];
+
 const BROWSERS = [
 	process.env.BROWSER_PATH,
 	'/usr/bin/brave-browser',
@@ -55,6 +69,16 @@ try {
 			</body>`
 		);
 		await page.screenshot({ path: join(OUT, file), omitBackground: false });
+		console.log(`  static/icons/${file}`);
+	}
+	for (const { file, svg } of SHORTCUTS) {
+		await page.setViewport({ width: 96, height: 96, deviceScaleFactor: 1 });
+		await page.setContent(
+			`<body style="margin:0;width:96px;height:96px;display:grid;place-items:center;background:${PAPER}">
+				<div style="width:56px;height:56px">${svg.replace('<svg ', '<svg width="100%" height="100%" ')}</div>
+			</body>`
+		);
+		await page.screenshot({ path: join(OUT, file) });
 		console.log(`  static/icons/${file}`);
 	}
 } finally {
