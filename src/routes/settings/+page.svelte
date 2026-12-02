@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { ChevronLeft, KeyRound, Monitor, Moon, Palette, Paperclip, Sun, User, Users } from '@lucide/svelte';
+	import { ChevronLeft, DatabaseBackup, KeyRound, Monitor, Moon, Palette, Paperclip, Sun, User, Users } from '@lucide/svelte';
 	import { api, ApiError } from '#lib/api.ts';
 	import { preferences, type Theme } from '#lib/preferences.svelte.ts';
-	import type { ApiToken, AttachmentUsage, ManagedUser, TokenScope } from '#lib/types.ts';
+	import type { ApiToken, AttachmentUsage, BackupStatus, ManagedUser, TokenScope } from '#lib/types.ts';
 
 	let { data } = $props();
 	const me = $derived(data.user);
@@ -12,14 +12,17 @@
 	// One category shows at a time. The open one is kept in the address (#appearance), so links,
 	// reloads and the back button land on it.
 
-	type Category = 'account' | 'appearance' | 'attachments' | 'tokens' | 'people';
+	type Category = 'account' | 'appearance' | 'attachments' | 'tokens' | 'people' | 'backups';
 	const personal = [
 		{ id: 'account', label: 'Account', icon: User },
 		{ id: 'appearance', label: 'Appearance', icon: Palette },
 		{ id: 'attachments', label: 'Attachments', icon: Paperclip },
 		{ id: 'tokens', label: 'API tokens', icon: KeyRound }
 	] as const;
-	const server = [{ id: 'people', label: 'People', icon: Users }] as const;
+	const server = [
+		{ id: 'people', label: 'People', icon: Users },
+		{ id: 'backups', label: 'Backups', icon: DatabaseBackup }
+	] as const;
 	const categories = $derived<readonly { id: Category }[]>(me.isAdmin ? [...personal, ...server] : personal);
 
 	let active = $state<Category>('account');
@@ -149,6 +152,51 @@
 		}
 	}
 
+	// ---- Backups (admins) ----------------------------------------------------------
+
+	let backups = $state<BackupStatus | null>(null);
+	let backupsStatus = $state<Status>(null);
+	let backingUp = $state(false);
+	const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
+	function ago(at: number) {
+		const minutes = Math.round((Date.now() - at) / 60_000);
+		if (minutes < 1) return 'just now';
+		if (minutes < 60) return `${plural(minutes, 'minute')} ago`;
+		const hours = Math.round(minutes / 60);
+		if (hours < 48) return `${plural(hours, 'hour')} ago`;
+		return `${plural(Math.round(hours / 24), 'day')} ago`;
+	}
+
+	function scheduleText(hours: number) {
+		if (hours === 24) return 'every day';
+		if (hours === 168) return 'every week';
+		if (hours % 24 === 0) return `every ${hours / 24} days`;
+		return hours === 1 ? 'every hour' : `every ${hours} hours`;
+	}
+
+	async function loadBackups() {
+		try {
+			backups = await api.backupStatus();
+		} catch (err) {
+			backupsStatus = failure(err);
+		}
+	}
+
+	async function backUpNow() {
+		backingUp = true;
+		backupsStatus = null;
+		try {
+			await api.createBackup();
+			await loadBackups();
+			backupsStatus = { ok: true, text: 'Backup made.' };
+		} catch (err) {
+			backupsStatus = failure(err);
+		} finally {
+			backingUp = false;
+		}
+	}
+
 	// ---- People (admins) ----------------------------------------------------------
 
 	let users = $state<ManagedUser[]>([]);
@@ -230,6 +278,7 @@
 		);
 		if (me.isAdmin) {
 			try {
+				loadBackups();
 				users = (await api.listUsers()).users;
 			} catch (err) {
 				peopleStatus = failure(err);
@@ -685,6 +734,91 @@
 						</form>
 					</div>
 				</section>
+			{:else if active === 'backups' && me.isAdmin}
+				<section class="panel" aria-labelledby="backups-heading">
+					<header class="panel-head">
+						<h2 id="backups-heading">Backups</h2>
+						<p>Copies of every note, notebook, account and attachment on this server. Only admins see this.</p>
+					</header>
+
+					<div class="card">
+						<h3>Automatic backups</h3>
+						{#if backups === null}
+							<p class="lead">Loading…</p>
+						{:else}
+							<p class="lead">
+								{#if backups.everyHours > 0}
+									On: a backup is made {scheduleText(backups.everyHours)}, and the newest {backups.keep} are kept.
+								{:else}
+									Off. Set <code>BACKUP_EVERY</code> to a number of hours to turn them on.
+								{/if}
+							</p>
+							<p class="lead">
+								{#if backups.backups.length}
+									Last backup: <strong>{dateTime.format(backups.backups[0].createdAt)}</strong>
+									({ago(backups.backups[0].createdAt)}).
+								{:else}
+									No backups yet.
+								{/if}
+							</p>
+							{#if backups.lastError}
+								<p class="status error" role="alert">
+									The last backup failed {ago(backups.lastError.at)}: {backups.lastError.message}
+								</p>
+							{/if}
+						{/if}
+						<div class="button-row">
+							<button class="btn primary" disabled={backingUp || backups === null} onclick={backUpNow}>
+								{backingUp ? 'Backing up…' : 'Back up now'}
+							</button>
+						</div>
+						{@render statusLine(backupsStatus)}
+					</div>
+
+					{#if backups?.backups.length}
+						<div class="card">
+							<h3>Saved backups</h3>
+							<p class="lead">Newest first. Download one to keep a copy on another computer or drive.</p>
+							<div class="table-wrap">
+								<table>
+									<thead>
+										<tr>
+											<th scope="col">Made</th>
+											<th scope="col">How</th>
+											<th scope="col" class="num">Notes</th>
+											<th scope="col" class="num">Size</th>
+											<th scope="col"><span class="visually-hidden">Actions</span></th>
+										</tr>
+									</thead>
+									<tbody>
+										{#each backups.backups as b (b.name)}
+											<tr>
+												<td>{dateTime.format(b.createdAt)}</td>
+												<td class="muted">{b.reason === 'manual' ? 'By hand' : 'Automatic'}</td>
+												<td class="num">{b.notes}</td>
+												<td class="num">{formatBytes(b.size)}</td>
+												<td class="actions">
+													<a class="btn" href="/api/admin/backups/{b.name}" download>Download</a>
+												</td>
+											</tr>
+										{/each}
+									</tbody>
+								</table>
+							</div>
+						</div>
+					{/if}
+
+					{#if backups}
+						<div class="card">
+							<h3>Where they’re kept</h3>
+							<p class="lead">On the server, in <code class="path">{backups.directory}</code></p>
+							<p class="lead">
+								If that’s the same disk as your notes, a disk failure would lose both. Download a backup now and then,
+								or set <code>BACKUP_DIR</code> to a folder on another disk. The README explains how to restore one.
+							</p>
+						</div>
+					{/if}
+				</section>
 			{/if}
 		</div>
 	</div>
@@ -875,6 +1009,16 @@
 	}
 	.summary p {
 		margin: 0.25rem 0 0;
+	}
+	.button-row {
+		margin-top: 1rem;
+	}
+	.path {
+		word-break: break-all;
+	}
+	a.btn {
+		color: inherit;
+		text-decoration: none;
 	}
 	.how-to {
 		margin: 1rem 0 0;

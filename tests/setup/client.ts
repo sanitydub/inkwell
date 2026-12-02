@@ -3,7 +3,8 @@ import { inject } from 'vitest';
 // A tiny browser stand-in for API tests: keeps the session cookie between requests, sends the
 // app's own Origin (as the browser does), and uses its own made-up IP address.
 
-let nextIp = 1;
+// Random, because each test file runs separately and would otherwise reuse the same addresses.
+const randomIp = () => `10.${[0, 0, 0].map(() => Math.floor(Math.random() * 254) + 1).join('.')}`;
 
 export interface Reply<T = any> {
 	status: number;
@@ -13,7 +14,7 @@ export interface Reply<T = any> {
 
 export class Client {
 	readonly baseUrl = inject('baseUrl');
-	readonly ip = `10.0.${Math.floor(nextIp / 250)}.${(nextIp++ % 250) + 1}`;
+	readonly ip = randomIp();
 	cookie = '';
 
 	constructor(private readonly token?: string) {}

@@ -19,6 +19,31 @@ export const variables = defineEnvVars({
 			return Math.floor(Number(m[1]) * unit);
 		}
 	},
+	BACKUP_DIR: {
+		description: 'Folder for automatic backups. Default: "backups" inside DATA_DIR. Best on another disk.',
+		schema: (value) => value?.trim() || ''
+	},
+	BACKUP_EVERY: {
+		description: 'Hours between automatic backups, e.g. 24 (the default) or 6. "off" or 0 turns them off.',
+		schema: (value) => {
+			const v = value?.trim().toLowerCase();
+			if (!v) return 24;
+			if (FALSE.includes(v)) return 0;
+			const hours = Number(v.replace(/\s*h(ours?)?$/, ''));
+			if (!Number.isFinite(hours) || hours < 0) throw new Error(`BACKUP_EVERY must be a number of hours or "off", got "${value}"`);
+			return hours;
+		}
+	},
+	BACKUP_KEEP: {
+		description: 'How many backups to keep; older ones are deleted. Default 7.',
+		schema: (value) => {
+			const v = value?.trim();
+			if (!v) return 7;
+			const n = Number(v);
+			if (!Number.isInteger(n) || n < 1) throw new Error(`BACKUP_KEEP must be a whole number of 1 or more, got "${value}"`);
+			return n;
+		}
+	},
 	ALLOW_REGISTRATION: {
 		description: 'Whether anyone can create an account. The first account is always allowed.',
 		schema: (value) => {

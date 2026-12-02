@@ -1,6 +1,8 @@
 import type {
 	Attachment,
 	ApiToken,
+	Backup,
+	BackupStatus,
 	AttachmentUsage,
 	TokenScope,
 	Backlink,
@@ -132,6 +134,8 @@ export const api = {
 	updateUser: (id: string, patch: { password?: string; isAdmin?: boolean }) =>
 		request<ManagedUser>('PATCH', `/admin/users/${encodeURIComponent(id)}`, patch),
 	deleteUser: (id: string) => request<void>('DELETE', `/admin/users/${encodeURIComponent(id)}`),
+	backupStatus: () => request<BackupStatus>('GET', '/admin/backups'),
+	createBackup: () => request<Backup>('POST', '/admin/backups'),
 
 	/** Uploads images or files to attach to notes. */
 	async uploadAttachments(files: File[]): Promise<Attachment[]> {

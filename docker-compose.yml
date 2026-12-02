@@ -8,6 +8,7 @@ services:
       - "${INKWELL_PORT:-3000}:3000"
     volumes:
       - inkwell-data:/data
+      # - /path/on/another/disk:/backups   # then set BACKUP_DIR=/backups
     environment:
       # The address people type into their browser, including the port.
       ORIGIN: ${INKWELL_ORIGIN:-http://localhost:3000}
@@ -20,6 +21,11 @@ services:
       # sign-in limits apply per visitor rather than to the proxy.
       ADDRESS_HEADER: ${ADDRESS_HEADER:-}
       XFF_DEPTH: ${XFF_DEPTH:-1}
+      # Automatic backups: hours between them ("off" to stop), and how many to keep. They go in
+      # /data/backups; to put them on another disk, set BACKUP_DIR and mount that folder below.
+      BACKUP_EVERY: ${BACKUP_EVERY:-24}
+      BACKUP_KEEP: ${BACKUP_KEEP:-7}
+      BACKUP_DIR: ${BACKUP_DIR:-}
     restart: unless-stopped
 
 volumes:

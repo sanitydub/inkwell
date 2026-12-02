@@ -12,6 +12,7 @@ declare module 'vitest' {
 	export interface ProvidedContext {
 		baseUrl: string;
 		admin: { username: string; password: string };
+		dataDir: string;
 	}
 }
 
@@ -43,7 +44,10 @@ export default async function setup(project: TestProject) {
 			// Each test client sends its own X-Forwarded-For address, so per-IP rate limits don't
 			// spill over from one test into another.
 			ADDRESS_HEADER: 'x-forwarded-for',
-			BODY_SIZE_LIMIT: '25M'
+			BODY_SIZE_LIMIT: '25M',
+			// Backups go in DATA_DIR/backups; keep few so the tests can see old ones being deleted.
+			BACKUP_EVERY: '24',
+			BACKUP_KEEP: '3'
 		},
 		stdio: ['ignore', 'ignore', 'pipe']
 	});
@@ -76,6 +80,7 @@ export default async function setup(project: TestProject) {
 
 	project.provide('baseUrl', baseUrl);
 	project.provide('admin', admin);
+	project.provide('dataDir', dataDir);
 
 	return () => {
 		server.kill();
