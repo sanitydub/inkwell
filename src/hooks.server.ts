@@ -1,5 +1,6 @@
 import { json, type RequestEvent } from '@sveltejs/kit';
-import type { Handle } from '@sveltejs/kit/hooks';
+import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
+import { startBackupSchedule } from '#lib/server/backups.ts';
 import { SESSION_COOKIE, clearSessionCookie, setSessionCookie, validateSession } from '#lib/server/auth.ts';
 import { tooManyAttempts } from '#lib/server/http.ts';
 import { failedLoginsByIp } from '#lib/server/rate-limit.ts';
@@ -53,6 +54,11 @@ function useToken(event: RequestEvent, header: string): Response | null {
 	event.locals.tokenScope = found.scope;
 	return null;
 }
+
+/** Runs once when the server starts. */
+export const init: ServerInit = () => {
+	startBackupSchedule();
+};
 
 export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.user = null;

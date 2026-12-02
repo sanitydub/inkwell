@@ -135,3 +135,23 @@ export interface NoteVersionSummary {
 export interface NoteVersion extends NoteVersionSummary {
 	content: string;
 }
+
+export interface Backup {
+	/** Folder name, e.g. "inkwell-2026-12-02T04-35-10-123Z". */
+	name: string;
+	createdAt: number;
+	reason: 'automatic' | 'manual';
+	notes: number;
+	attachments: number;
+	/** Bytes in the backup folder (hard-linked attachments counted in full). */
+	size: number;
+}
+
+export interface BackupStatus {
+	/** Hours between automatic backups; 0 when they're off. */
+	everyHours: number;
+	keep: number;
+	directory: string;
+	lastError: { at: number; message: string } | null;
+	backups: Backup[];
+}

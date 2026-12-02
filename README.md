@@ -15,6 +15,7 @@ A simple note-taking app you host yourself. Write in a live view that formats as
 - Images and file attachments: paste or drop them into a note; images show in the note, other files open with a click
 - Notebooks to group notes, and inline `#tags` (nested like `#project/inkwell`) typed anywhere in a note
 - `[[Wiki-links]]` between notes with title suggestions as you type, a “Linked from” list of backlinks on every note, and an offer to update links when you rename a note
+- Automatic backups of the whole server, daily by default, with the newest 7 kept; admins can back up now or download a backup from Settings
 - Version history: earlier versions of each note are kept as you edit; compare any of them with the note now and restore it (restoring can itself be undone)
 - Pin notes, move them to the trash, restore them, or delete them for good
 - Sort notes by last edited, created or title, either way round; the choice is saved to your account, so every device uses it
@@ -68,6 +69,9 @@ DATA_DIR=./data ORIGIN=http://localhost:3000 node build
 | `PORT`               | `3000`  | Port to listen on.                                             |
 | `MAX_ATTACHMENT_SIZE` | `10M`  | Largest image or file one attachment may be. |
 | `BODY_SIZE_LIMIT`    | `512K`  | Largest request accepted. Must be above `MAX_ATTACHMENT_SIZE` (the Docker image sets `25M`). |
+| `BACKUP_EVERY`       | `24`    | Hours between automatic backups. `off` or `0` turns them off. |
+| `BACKUP_KEEP`        | `7`     | How many backups to keep; older ones are deleted. |
+| `BACKUP_DIR`         | `DATA_DIR/backups` | Where backups go. Best on a different disk from `DATA_DIR`. |
 
 Behind a proxy that terminates TLS, you can use `PROTOCOL_HEADER=x-forwarded-proto` and `HOST_HEADER=x-forwarded-host` instead of `ORIGIN`. See the [adapter-node docs](https://svelte.dev/docs/kit/adapter-node) for all server options.
 
@@ -125,7 +129,7 @@ Admins also see **People on this server**, where they can:
 - make someone an admin, or remove admin (there's always at least one admin);
 - delete an account along with all its notes.
 
-![The Settings page, with its menu of categories (Account, Appearance, Attachments, API tokens, People) and the admin’s People section open](docs/screenshots/settings.png)
+![The Settings page, with its menu of categories (Account, Appearance, Attachments, API tokens, People, Backups) and the admin’s People section open](docs/screenshots/settings.png)
 
 ## Importing notes
 
@@ -145,14 +149,24 @@ Inkwell's own export imports back exactly, attachments included. Uploads are lim
 To take your notes elsewhere, use **Export all notes** at the bottom of the sidebar (or `GET /api/export`). You get a zip with one folder per notebook and one Markdown file per note, each starting with a small YAML header (title, created and updated dates) that Obsidian, Joplin and most Markdown tools understand. Attachments go in an `attachments/` folder, and links in the notes point into it, so the export also opens in Obsidian. Notes in the trash and version history aren't included.
 
 
-Everything lives in `DATA_DIR`: notes, notebooks and accounts in `inkwell.db`, and uploaded images and files in `attachments/`. Back up both. While the app is running, use SQLite's online backup for the database and copy the folder:
+### Automatic backups
 
-```bash
-sqlite3 data/inkwell.db ".backup 'inkwell-backup.db'"
-cp -r data/attachments attachments-backup
-```
+Inkwell backs up the whole server by itself: every note, notebook, account, version and attachment. By default it makes one a day and keeps the newest 7, deleting older ones. The first check runs a minute after the server starts, then every 15 minutes, and a backup is made whenever the last automatic one is older than `BACKUP_EVERY` hours.
 
-With Docker, both live in the `inkwell_inkwell-data` volume.
+Admins see them in **Settings → Backups**, where they can also **Back up now** (say, before an upgrade) and **Download** any backup as a zip.
+
+Each backup is a folder named after when it was made, such as `inkwell-2026-12-02T04-35-10-123Z`, holding a copy of `inkwell.db` and of the `attachments/` folder. The database copy is made with SQLite's `VACUUM INTO`, so it's consistent even while people are writing. Attachments never change once uploaded, so when the backup folder is on the same disk they're hard-linked instead of copied, and unchanged files take no extra space.
+
+Backups live in `DATA_DIR/backups` unless you set `BACKUP_DIR`. That protects against mistakes and a damaged database, but not against losing the disk itself. For that, set `BACKUP_DIR` to another disk (with Docker, mount one, e.g. `- /mnt/usb/inkwell-backups:/backups` and `BACKUP_DIR=/backups`), or download a backup now and then. Backups contain every account's notes and password hashes, so keep them private.
+
+### Restoring a backup
+
+1. Stop Inkwell (`docker compose stop`, or stop the `node build` process).
+2. In `DATA_DIR`, move `inkwell.db` (and any `inkwell.db-wal` and `inkwell.db-shm` next to it) and the `attachments` folder somewhere safe.
+3. Copy `inkwell.db` and `attachments` from the backup folder (or the unzipped download) into `DATA_DIR`.
+4. Start Inkwell again.
+
+With Docker, `DATA_DIR` is `/data` inside the `inkwell_inkwell-data` volume; `docker compose cp` copies files in and out of it.
 
 ## Development
 

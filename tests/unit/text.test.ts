@@ -4,6 +4,7 @@ import { extractLinks, linksAsText } from '../../src/lib/links';
 import { fuzzyMatch } from '../../src/lib/fuzzy';
 import { diffLines } from '../../src/lib/diff';
 import { AttemptLimiter } from '../../src/lib/server/rate-limit';
+import { backupDue } from '../../src/lib/server/backup-due';
 
 // The small text tools behind tags, links, the quick switcher and the history compare view.
 
@@ -62,5 +63,17 @@ describe('sign-in attempt limiter', () => {
 		expect(limiter.retryAfter('x', 10)).toBe(990);
 		expect(limiter.retryAfter('y', 10)).toBe(0);
 		expect(limiter.retryAfter('x', 1000)).toBe(0);
+	});
+});
+
+describe('backup schedule', () => {
+	const HOUR = 3_600_000;
+	it('is due when there has never been a backup, or the last is old enough', () => {
+		expect(backupDue(null, 0, 24)).toBe(true);
+		expect(backupDue(0, 23 * HOUR, 24)).toBe(false);
+		expect(backupDue(0, 24 * HOUR, 24)).toBe(true);
+	});
+	it('is never due when backups are off', () => {
+		expect(backupDue(null, 0, 0)).toBe(false);
 	});
 });
