@@ -822,6 +822,10 @@
 			{/if}
 		</div>
 	</div>
+
+	<p class="version">
+		{data.version === 'development' ? 'Inkwell, development version' : `Inkwell version ${data.version}`}
+	</p>
 </main>
 
 <style>
@@ -898,6 +902,13 @@
 		background: var(--accent-soft);
 		color: var(--accent);
 		font-weight: 600;
+	}
+
+	.version {
+		margin: 3rem 0 0;
+		color: var(--faint);
+		font-size: 0.8rem;
+		text-align: center;
 	}
 
 	.panel {

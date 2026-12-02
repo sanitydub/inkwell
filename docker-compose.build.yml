@@ -1,0 +1,8 @@
+# Builds Inkwell from this folder instead of downloading the ready-made image, e.g. to try
+# changes of your own. Use it together with docker-compose.yml:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+services:
+  inkwell:
+    image: inkwell:local
+    build: .

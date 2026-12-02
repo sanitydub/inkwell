@@ -2,7 +2,10 @@
 # update this file without losing them. Every setting has a default.
 services:
   inkwell:
-    build: .
+    # The ready-made image from GitHub. INKWELL_VERSION picks a release (e.g. 1.2.0, or 1 for the
+    # newest 1.x); "latest" follows every release. To build from source instead, see
+    # docker-compose.build.yml.
+    image: ghcr.io/sanitydub/inkwell:${INKWELL_VERSION:-latest}
     ports:
       # Change INKWELL_PORT if 3000 is already taken on your machine.
       - "${INKWELL_PORT:-3000}:3000"

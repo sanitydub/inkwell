@@ -32,4 +32,9 @@ describe('install as an app', () => {
 		expect(res.status).toBe(200);
 		expect(String(res.headers.get('content-type'))).toContain('javascript');
 	});
+
+	it('says which version is running', async () => {
+		const res = await new Client().get('/api/health');
+		expect(res.body).toEqual({ ok: true, version: 'development' });
+	});
 });
